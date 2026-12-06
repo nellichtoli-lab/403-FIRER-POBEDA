@@ -206,10 +206,10 @@
     const searchEl = document.getElementById("guide-search");
 
     if (subj === "costume") {
-      if (titleEl) titleEl.textContent = "История костюма • Древний Египет";
+      if (titleEl) titleEl.textContent = "История костюма • Древний Египет и Рим";
       if (subEl) subEl.textContent = "Визуальные и текстовые вопросы, блиц-проверка, работа над ошибками и шпаргалка";
-      if (secTitleEl) secTitleEl.textContent = "Тема: Древний Египет";
-      if (searchEl) searchEl.placeholder = "Поиск: схенти, калазирис, плиссировка, фараон...";
+      if (secTitleEl) secTitleEl.textContent = "Темы: Древний Египет и Древний Рим";
+      if (searchEl) searchEl.placeholder = "Поиск: схенти, калазирис, тога, палудаментум, стола...";
     } else {
       if (titleEl) titleEl.textContent = "История зарубежной литературы XVIII–XIX вв.";
       if (subEl) subEl.textContent = "Экзаменационные билеты, блиц-проверка, работа над ошибками и справочник-шпаргалка";
@@ -460,7 +460,7 @@
           <img
             src="${escapeHtml(src)}"
             alt="${escapeHtml(meta ? meta.title : "")}"
-            style="max-width:100%; max-height:280px; border-radius:12px; border:1px solid var(--border-color); object-fit:contain;"
+            style="max-width:100%; max-height:360px; height:auto; border-radius:12px; border:1px solid var(--border-color); object-fit:contain; background:var(--bg-surface);"
             onerror="this.style.display='none'"
           />
         </div>
@@ -479,7 +479,7 @@
               <img
                 src="${escapeHtml(src)}"
                 alt="${escapeHtml(meta ? meta.title : "")}"
-                style="width:100%; height:160px; object-fit:cover; border-radius:8px; display:block;"
+                style="width:100%; height:160px; object-fit:contain; border-radius:8px; display:block; background:var(--bg-surface);"
                 onerror="this.outerHTML='<div class=&quot;empty-state&quot;>Файл ${escapeHtml(src)} не найден</div>'"
               />
             </span>
@@ -623,20 +623,34 @@
 
     stackEl.innerHTML = filtered
       .map((card) => {
-        const photoMeta = card.photoKey ? photos[card.photoKey] : null;
-        const photoHtml = photoMeta
-          ? `
-            <div class="work-card" style="margin-top:10px;">
-              <div class="work-card-title">${escapeHtml(photoMeta.title)}</div>
-              <img
-                src="${escapeHtml(photoMeta.file)}"
-                alt="${escapeHtml(photoMeta.title)}"
-                style="width:100%; max-height:240px; object-fit:contain; border-radius:8px; margin:8px 0; background:var(--bg-surface);"
-                onerror="this.style.display='none'"
-              />
-              <div class="work-card-row">${escapeHtml(photoMeta.notes || "")}</div>
-            </div>
-          `
+        const photoKeys = Array.isArray(card.photoKeys)
+          ? card.photoKeys
+          : card.photoKey
+          ? [card.photoKey]
+          : [];
+
+        const photoCards = photoKeys
+          .map((key) => {
+            const photoMeta = photos[key];
+            if (!photoMeta) return "";
+            return `
+              <div class="work-card" style="margin-top:10px;">
+                <div class="work-card-title">${escapeHtml(photoMeta.title)}</div>
+                <img
+                  src="${escapeHtml(photoMeta.file)}"
+                  alt="${escapeHtml(photoMeta.title)}"
+                  style="width:100%; max-height:240px; object-fit:contain; border-radius:8px; margin:8px 0; background:var(--bg-surface);"
+                  onerror="this.style.display='none'"
+                />
+                <div class="work-card-row">${escapeHtml(photoMeta.notes || "")}</div>
+              </div>
+            `;
+          })
+          .filter(Boolean)
+          .join("");
+
+        const photoHtml = photoCards
+          ? `<div class="work-cards-grid" style="margin-top:10px;">${photoCards}</div>`
           : "";
 
         return `
