@@ -3,92 +3,125 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Экзаменационный тренажёр — Зарубежная литература XIX в. и История костюма</title>
+  <title>Экзаменационный тренажёр</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div class="subject-switch" role="tablist" aria-label="Выбор предмета">
-        <button id="subj-literature" class="subject-btn active" type="button" onclick="switchSubject('literature')">
-          Зарубежная литература XIX в.
-        </button>
-        <button id="subj-costume" class="subject-btn" type="button" onclick="switchSubject('costume')">
-          История костюма • Древний Египет
-        </button>
-      </div>
-      <div class="header-top">
-        <div>
-          <h1 id="main-title">Зарубежная литература XIX века</h1>
-          <p id="main-subtitle" class="subtitle">
-            Интерактивный тренажёр: 14 билетов, 42 вопроса, режимы тренировки, блиц, работа над ошибками и шпаргалка
-          </p>
-        </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn btn-warm" type="button" onclick="startRandomTicket()">Случайный билет</button>
-          <button class="btn btn-danger" type="button" onclick="resetProgress()">Сбросить прогресс</button>
+  <div class="app-shell">
+    <header class="top-header">
+      <div>
+        <div id="app-eyebrow" class="eyebrow">АВТОНОМНЫЙ ТРЕНАЖЁР • БЕЗ ВНЕШНИХ ЗАВИСИМОСТЕЙ</div>
+        <h1 id="app-title" class="app-title">История зарубежной литературы XVIII–XIX вв.</h1>
+        <p id="app-subtitle" class="app-subtitle">
+          Экзаменационные билеты, блиц-проверка, работа над ошибками и справочник-шпаргалка
+        </p>
+        <div id="subject-bar" class="action-row" style="margin-top:10px;">
+          <button id="subj-lit-btn" class="btn-primary" type="button" onclick="switchSubject('literature')">
+            Литература
+          </button>
+          <button id="subj-costume-btn" class="btn-secondary" type="button" onclick="switchSubject('costume')">
+            История костюма • Древний Египет
+          </button>
         </div>
       </div>
-      <div class="stats-bar">
-        <div class="stat-pill">Решено вопросов: <strong id="stat-answered">0</strong> / <span id="stat-total">42</span></div>
-        <div class="stat-pill">Верных ответов: <strong id="stat-correct">0</strong></div>
-        <div class="stat-pill">Точность: <strong id="stat-accuracy">0%</strong></div>
-        <div class="stat-pill">Ошибок в базе: <strong id="stat-mistakes">0</strong></div>
-      </div>
+      <button id="theme-toggle-btn" class="theme-btn" type="button" title="Переключить тему" onclick="toggleTheme()">
+        🌙
+      </button>
     </header>
-    <div class="nav-tabs">
-      <button id="tab-tickets" class="tab-btn active" type="button" onclick="showTab('tickets')">Билеты и режимы</button>
-      <button id="tab-quiz" class="tab-btn" type="button" onclick="showTab('quiz')">Тест</button>
-      <button id="tab-cheatsheet" class="tab-btn" type="button" onclick="showTab('cheatsheet')">Шпаргалка</button>
-    </div>
-    <section id="view-tickets" class="panel">
-      <div class="quiz-top">
-        <div>
-          <h2 id="tickets-heading" style="margin:0 0 4px; font-size:19px;">Экзаменационные билеты</h2>
-          <p id="tickets-desc" class="subtitle">Выберите билет для прицельной тренировки или запустите общий режим</p>
+
+    <section class="stats-card" aria-label="Статистика прогресса">
+      <div class="stats-grid">
+        <div class="stat-item">
+          <div id="stat-mastered" class="stat-value accent">0/0</div>
+          <div class="stat-label">Освоено вопросов</div>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn btn-primary" type="button" onclick="startAllQuestionsQuiz()">Тест по всем темам</button>
-          <button class="btn" type="button" onclick="startBlitzQuiz()">Блиц-режим (10 вопросов)</button>
-          <button id="btn-mistakes-mode" class="btn btn-warm" type="button" onclick="startMistakesQuiz()">Работа над ошибками (0)</button>
+        <div class="stat-item">
+          <div id="stat-accuracy" class="stat-value success">0%</div>
+          <div class="stat-label">Точность ответов</div>
+        </div>
+        <div class="stat-item">
+          <div id="stat-streak" class="stat-value">0</div>
+          <div class="stat-label">Текущая серия</div>
         </div>
       </div>
-      <div id="tickets-grid" class="tickets-grid"></div>
-    </section>
-    <section id="view-quiz" class="panel hidden">
-      <div class="mode-badges">
-        <button class="btn" type="button" onclick="showTab('tickets')">← К выбору билетов</button>
-        <button class="btn" type="button" onclick="startAllQuestionsQuiz()">Все вопросы</button>
-        <button class="btn" type="button" onclick="startBlitzQuiz()">Блиц ×10</button>
-        <button class="btn btn-warm" type="button" onclick="startMistakesQuiz()">Ошибки</button>
+
+      <div class="stats-footer">
+        <button id="mistakes-btn" class="mistakes-btn" type="button" onclick="startMistakesMode()">
+          Работа над ошибками (0)
+        </button>
+        <button id="reset-btn" class="reset-btn" type="button" onclick="handleResetClick()">
+          Сбросить прогресс
+        </button>
       </div>
-      <div id="quiz-container"></div>
+      <div class="storage-note">Прогресс сохраняется локально в браузере (localStorage)</div>
     </section>
-    <section id="view-cheatsheet" class="panel hidden">
-      <h2 id="cheat-heading" style="margin:0 0 6px; font-size:19px;">Шпаргалка по курсу</h2>
-      <p id="cheat-desc" class="subtitle" style="margin-bottom:14px;">
-        Быстрый поиск по темам, авторам, персонажам, эпохам и анализу
-      </p>
-      <div class="cheat-controls">
-        <input id="cheat-search" class="search-input" type="text" placeholder="Поиск по ключевым словам..." oninput="renderCheatsheet()" />
-        <select id="cheat-filter" class=ct-filter" onchange="renderCheatsheet()">
-          <option value="ALL">Все разделы</option>
-        </select>
+
+    <nav class="tabs-bar" aria-label="Разделы тренажёра">
+      <button id="tab-tickets" class="tab-btn active" type="button" onclick="switchTab('tickets')">
+        Билеты
+      </button>
+      <button id="tab-blitz" class="tab-btn" type="button" onclick="switchTab('blitz')">
+        Блиц-тест
+      </button>
+      <button id="tab-guide" class="tab-btn" type="button" onclick="switchTab('guide')">
+        Шпаргалка и поиск
+      </button>
+    </nav>
+
+    <main id="view-tickets">
+      <div class="section-head">
+        <h2 id="tickets-section-title" class="section-title">Экзаменационные билеты</h2>
+        <div class="action-row">
+          <button class="btn-secondary" type="button" onclick="startRandomTicket()">Случайный билет</button>
+          <button class="btn-primary" type="button" onclick="startAllQuestionsMode()">Тест по всем билетам</button>
+        </div>
       </div>
-      <div id="cheatsheet-list"></div>
+      <div id="tickets-list" class="tickets-list"></div>
+    </main>
+
+    <section id="view-blitz" class="hidden">
+      <div class="panel-card">
+        <h2 class="panel-title">Блиц-проверка</h2>
+        <p class="panel-desc">Выберите количество случайных вопросов для быстрой самопроверки.</p>
+        <div class="count-grid">
+          <button class="count-btn active" data-count="5" type="button" onclick="selectBlitzCount(5)">5 вопросов</button>
+          <button class="count-btn" data-count="10" type="button" onclick="selectBlitzCount(10)">10 вопросов</button>
+          <button class="count-btn" data-count="15" type="button" onclick="selectBlitzCount(15)">15 вопросов</button>
+        </div>
+        <button class="btn-primary" style="width:100%;" type="button" onclick="startBlitzMode()">
+          Начать блиц-тест
+        </button>
+      </div>
+    </section>
+
+    <section id="view-guide" class="hidden">
+      <div class="search-box">
+        <input
+          id="guide-search"
+          class="search-input"
+          type="text"
+          placeholder="Поиск по билетам, авторам, произведениям и терминам..."
+          oninput="renderGuide()"
+        />
+        <button class="clear-search-btn" type="button" title="Очистить поиск" onclick="clearGuideSearch()">✕</button>
+      </div>
+      <div id="guide-stack" class="guide-stack"></div>
+    </section>
+
+    <section id="view-quiz" class="hidden">
+      <div class="quiz-topbar">
+        <button class="back-link-btn" type="button" onclick="switchTab('tickets')">← Назад</button>
+        <span id="quiz-mode-pill" class="quiz-mode-pill">Режим</span>
+        <span id="quiz-counter" class="quiz-counter">1 / 1</span>
+      </div>
+      <div class="progress-track">
+        <div id="quiz-progress-fill" class="progress-fill"></div>
+      </div>
+      <div id="quiz-stage"></div>
     </section>
   </div>
-  <div id="photo-modal" class="modal-backdrop hidden" onclick="closePhotoModal(event)">
-    <div class="modal-card" onclick="event.stopPropagation()">
-      <div class="modal-head">
-        <strong id="modal-photo-title">Иллюстрация</strong>
-        <button class="btn" type="button" onclick="closePhotoModal()">Закрыть</button>
-      </div>
-      <img id="modal-photo-img" class="modal-img" src="" alt="" />
-      <p id="modal-photo-desc" class="subtitle" style="margin:0; color:var(--text);"></p>
-    </div>
-  </div>
+
   <script src="data.js"></script>
   <script src="app.js"></script>
 </body>
-</html>"sele
+</html>
