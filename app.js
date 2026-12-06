@@ -326,7 +326,7 @@
     const searchEl = document.getElementById("guide-search");
 
     if (subj === "costume") {
-      if (titleEl) titleEl.textContent = "История костюма • Древний Египет, Рим и Средневековье";
+      if (titleEl) titleEl.textContent = "История костюма";
       if (subEl) subEl.textContent = "Визуальные и текстовые вопросы, блиц-проверка, работа над ошибками и шпаргалка";
       if (secTitleEl) secTitleEl.textContent = "Темы по истории костюма";
       if (searchEl) searchEl.placeholder = "Поиск: схенти, калазирис, тога, эннен, пурпуэн...";
