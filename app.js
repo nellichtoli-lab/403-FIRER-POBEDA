@@ -1,5 +1,105 @@
 (function () {
   const THEME_STORAGE_KEY = "exam_trainer_theme_v1";
+  const registeredExtraPacks = {
+    literature: [],
+    costume: []
+  };
+
+  function cloneArray(val) {
+    return Array.isArray(val) ? val.slice() : [];
+  }
+
+  function mergePhotosMaps(...maps) {
+    const merged = {};
+    maps.forEach((mp) => {
+      if (mp && typeof mp === "object") {
+        Object.keys(mp).forEach((key) => {
+          merged[key] = mp[key];
+        });
+      }
+    });
+    return merged;
+  }
+
+  function mergeTopicPackIntoDataset(targetDs, pack) {
+    if (!pack || typeof pack !== "object") return;
+
+    const existingTicketIds = new Set(
+      (targetDs.tickets || []).map((t) => Number(t.id))
+    );
+    let nextId = 100;
+    while (existingTicketIds.has(nextId)) {
+      nextId += 1;
+    }
+
+    const ticketIdMap = new Map();
+    const packTickets = Array.isArray(pack.tickets) ? pack.tickets : [];
+
+    packTickets.forEach((t) => {
+      const rawId = Number(t.id);
+      let finalId = rawId;
+      if (!Number.isFinite(rawId) || existingTicketIds.has(rawId)) {
+        finalId = nextId++;
+      }
+      existingTicketIds.add(finalId);
+      if (Number.isFinite(rawId)) {
+        ticketIdMap.set(rawId, finalId);
+      }
+      targetDs.tickets.push({
+        ...t,
+        id: finalId,
+        displayNumber: Number.isFinite(rawId) ? rawId : finalId
+      });
+    });
+
+    const mapTicketRef = (refId) => {
+      const num = Number(refId);
+      if (ticketIdMap.has(num)) return ticketIdMap.get(num);
+      return num;
+    };
+
+    const packQuestions = Array.isArray(pack.questions) ? pack.questions : [];
+    packQuestions.forEach((q) => {
+      targetDs.questions.push({
+        ...q,
+        ticket: mapTicketRef(q.ticket)
+      });
+    });
+
+    const packCheatsheet = Array.isArray(pack.cheatsheet) ? pack.cheatsheet : [];
+    packCheatsheet.forEach((card) => {
+      targetDs.cheatsheet.push({
+        ...card,
+        ticket: mapTicketRef(card.ticket)
+      });
+    });
+  }
+
+  window.registerExamTopicPack = function registerExamTopicPack(subject, packData, packPhotos) {
+    const subj = subject === "literature" ? "literature" : "costume";
+    registeredExtraPacks[subj].push({
+      data: packData || {},
+      photos: packPhotos || {}
+    });
+  };
+
+  if (typeof MEDIEVAL_DATA !== "undefined") {
+    registeredExtraPacks.costume.push({
+      data: MEDIEVAL_DATA,
+      photos: typeof MEDIEVAL_PHOTOS !== "undefined" ? MEDIEVAL_PHOTOS : {}
+    });
+  }
+
+  if (Array.isArray(window.EXTRA_EXAM_PACKS)) {
+    window.EXTRA_EXAM_PACKS.forEach((entry) => {
+      if (!entry || !entry.data) return;
+      const subj = entry.subject === "literature" ? "literature" : "costume";
+      registeredExtraPacks[subj].push({
+        data: entry.data,
+        photos: entry.photos || {}
+      });
+    });
+  }
 
   const state = {
     subject: "literature",
@@ -60,17 +160,37 @@
   }
 
   function getDataset() {
-    if (state.subject === "costume" && typeof COSTUME_DATA !== "undefined") {
-      return COSTUME_DATA;
-    }
-    if (typeof LIT_DATA !== "undefined") {
-      return LIT_DATA;
-    }
-    return { tickets: [], questions: [], cheatsheet: [] };
+    const base =
+      state.subject === "costume" && typeof COSTUME_DATA !== "undefined"
+        ? COSTUME_DATA
+        : typeof LIT_DATA !== "undefined"
+        ? LIT_DATA
+        : { tickets: [], questions: [], cheatsheet: [] };
+
+    const combined = {
+      tickets: cloneArray(base.tickets).map((t) => ({
+        ...t,
+        displayNumber: t.id
+      })),
+      questions: cloneArray(base.questions),
+      cheatsheet: cloneArray(base.cheatsheet)
+    };
+
+    const extraList = registeredExtraPacks[state.subject] || [];
+    extraList.forEach((packEntry) => {
+      mergeTopicPackIntoDataset(combined, packEntry.data);
+    });
+
+    return combined;
   }
 
   function getPhotosMap() {
-    return typeof COSTUME_PHOTOS !== "undefined" && COSTUME_PHOTOS ? COSTUME_PHOTOS : {};
+    const basePhotos =
+      typeof COSTUME_PHOTOS !== "undefined" && COSTUME_PHOTOS ? COSTUME_PHOTOS : {};
+    const extraPhotosList = (registeredExtraPacks[state.subject] || []).map(
+      (packEntry) => packEntry.photos
+    );
+    return mergePhotosMaps(basePhotos, ...extraPhotosList);
   }
 
   function getCurrentProgress() {
@@ -206,10 +326,10 @@
     const searchEl = document.getElementById("guide-search");
 
     if (subj === "costume") {
-      if (titleEl) titleEl.textContent = "История костюма • Древний Египет и Рим";
+      if (titleEl) titleEl.textContent = "История костюма • Древний Египет, Рим и Средневековье";
       if (subEl) subEl.textContent = "Визуальные и текстовые вопросы, блиц-проверка, работа над ошибками и шпаргалка";
-      if (secTitleEl) secTitleEl.textContent = "Темы: Древний Египет и Древний Рим";
-      if (searchEl) searchEl.placeholder = "Поиск: схенти, калазирис, тога, палудаментум, стола...";
+      if (secTitleEl) secTitleEl.textContent = "Темы по истории костюма";
+      if (searchEl) searchEl.placeholder = "Поиск: схенти, калазирис, тога, эннен, пурпуэн...";
     } else {
       if (titleEl) titleEl.textContent = "История зарубежной литературы XVIII–XIX вв.";
       if (subEl) subEl.textContent = "Экзаменационные билеты, блиц-проверка, работа над ошибками и справочник-шпаргалка";
@@ -293,7 +413,7 @@
     if (!listEl) return;
 
     listEl.innerHTML = "";
-    ds.tickets.forEach((ticket) => {
+    ds.tickets.forEach((ticket, index) => {
       const tQuestions = ds.questions.filter((q) => q.ticket === ticket.id);
       const solved = tQuestions.filter((q) => prog.answered[q.id] === true).length;
       const isDone = tQuestions.length > 0 && solved === tQuestions.length;
@@ -301,7 +421,12 @@
       const guideEntry = Array.isArray(ds.cheatsheet)
         ? ds.cheatsheet.find((item) => item.ticket === ticket.id)
         : null;
-      const subtitleText = ticket.epoch || (guideEntry ? `${guideEntry.epoch} • ${guideEntry.authors}` : "");
+      const subtitleText =
+        ticket.epoch ||
+        ticket.topic ||
+        (guideEntry ? `${guideEntry.epoch} • ${guideEntry.authors}` : "");
+
+      const badgeLabel = `Тема ${index + 1}`;
 
       const btn = document.createElement("button");
       btn.type = "button";
@@ -313,13 +438,13 @@
       btn.innerHTML = `
         <div>
           <div class="ticket-meta">
-            <span class="ticket-badge ${isDone ? "done" : ""}">${isDone ? "Освоено" : `Билет ${escapeHtml(ticket.id)}`}</span>
+            <span class="ticket-badge ${isDone ? "done" : ""}">${isDone ? "Освоено" : badgeLabel}</span>
             <span class="ticket-progress-text">${solved}/${tQuestions.length}</span>
           </div>
           <div class="ticket-name" style="margin-top:8px;">${escapeHtml(ticket.title)}</div>
           ${subtitleText ? `<div class="ticket-works" style="margin-top:4px;">${escapeHtml(subtitleText)}</div>` : ""}
         </div>
-        <div class="ticket-cta">Пройти тест по билету →</div>
+        <div class="ticket-cta">Пройти тест по теме →</div>
       `;
 
       listEl.appendChild(btn);
@@ -356,7 +481,7 @@
     const ds = getDataset();
     const ticket = ds.tickets.find((t) => t.id === ticketId);
     const list = ds.questions.filter((q) => q.ticket === ticketId);
-    const label = ticket ? ticket.title : `Билет № ${ticketId}`;
+    const label = ticket ? ticket.title : `Тема № ${ticketId}`;
     launchSession("ticket", label, list, ticketId);
   };
 
@@ -369,7 +494,7 @@
 
   window.startAllQuestionsMode = function startAllQuestionsMode() {
     const ds = getDataset();
-    launchSession("all", "Все билеты", ds.questions, null);
+    launchSession("all", "Все темы", ds.questions, null);
   };
 
   window.startBlitzMode = function startBlitzMode() {
@@ -432,7 +557,7 @@
           </div>
           <div class="result-actions">
             <button class="btn-primary" type="button" id="retry-session-btn">Пройти ещё раз</button>
-            <button class="btn-secondary" type="button" onclick="switchTab('tickets')">К списку билетов</button>
+            <button class="btn-secondary" type="button" onclick="switchTab('tickets')">К списку тем</button>
             <button class="btn-secondary" type="button" onclick="switchTab('guide')">Открыть шпаргалку</button>
           </div>
         </div>
@@ -499,7 +624,7 @@
 
     stage.innerHTML = `
       <div class="question-card">
-        <div class="question-tag">${escapeHtml(item.topic || `Билет № ${item.ticket}`)}</div>
+        <div class="question-tag">${escapeHtml(item.topic || `Тема № ${item.ticket}`)}</div>
         <h2 class="question-text">${escapeHtml(item.q)}</h2>
         ${singleImgHtml}
         ${optionsHtml}
@@ -657,7 +782,7 @@
           <details class="guide-ticket" ${query ? "open" : ""}>
             <summary>
               <div>
-                <div class="guide-ticket-kicker">Билет ${escapeHtml(card.ticket)} • ${escapeHtml(card.epoch || "")}</div>
+                <div class="guide-ticket-kicker">Тема ${escapeHtml(card.ticket)} • ${escapeHtml(card.epoch || "")}</div>
                 <h3 class="guide-ticket-heading">${escapeHtml(card.title)}</h3>
                 <p class="guide-ticket-sub">${escapeHtml(card.authors || "")}</p>
               </div>
@@ -681,7 +806,7 @@
               ${photoHtml}
               <div class="guide-footer-action">
                 <button class="btn-primary" type="button" onclick="startTicketMode(${Number(card.ticket)})">
-                  Потренировать этот билет →
+                  Потренировать эту тему →
                 </button>
               </div>
             </div>
